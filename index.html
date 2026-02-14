@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoodDollar Batch Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        html, body {
+            background: #f5f5f5;
+            padding: 0px;
+            margin: 0;
+        }
+
+        .app {
+            position: relative;
+            padding: 12px;
+            max-width: 600px;
+            margin: 70px auto 100px auto;
+        }
+
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: white;
+            box-shadow: 0 2px 8px #00000010;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            z-index: 20;
+        }
+
+        .hamburger {
+            font-size: 24px;
+            cursor: pointer;
+            margin-right: 16px;
+        }
+
+        .topbar-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 90%;
+            max-width: 420px;
+            height: 100vh;
+            background: white;
+            z-index: 100;
+            transform: translateX(-105%);
+            transition: 0.3s ease;
+            overflow-y: auto;
+            padding-top: 10px;
+        }
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
+        .menu-item {
+            padding: 18px 20px;
+            font-size: 17px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .menu-item:hover {
+            background: #f8f8f8;
+        }
+
+        .menu-item.green { background: #10b981; color: white; }
+        .menu-item.orange { background: #f59e0b; color: white; }
+        .menu-item.yellow { color: #ca8a04; }
+        .menu-item.amber { color: #d97706; }
+        .menu-item.teal { color: #0d9488; }
+        .menu-item.blue { color: #2563eb; }
+        .menu-item.indigo { color: #4f46e5; }
+        .menu-item.purple { color: #9333ea; }
+        .menu-item.pink { color: #c026d3; }
+        .menu-item.red { color: #dc2626; }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 38px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #4f46e5, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            font-size: 16px;
+            margin-bottom: 24px;
+        }
+
+        .notice {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 16px;
+            border-radius: 8px;
+            color: #92400e;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            margin-top: 20px;
+            color: #374151;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+
+        textarea {
+            min-height: 160px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .hint {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 6px;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 16px;
+        }
+
+        .btn-orange {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-blue {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(90deg, #4f46e5, #8b5cf6);
+            color: white;
+        }
+
+        .contact {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 32px;
+            line-height: 1.8;
+        }
+
+        .chat {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 64px;
+            height: 64px;
+            background: #6366f1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: 28px;
+            box-shadow: 0 8px 24px #00000030;
+            z-index: 50;
+        }
+
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 480px;
+            z-index: 150;
+            display: none;
+        }
+
+        .modal.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="hamburger" onclick="openMenu()">☰</div>
+    <div class="topbar-title">GoodDollar Batch Tool</div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<div class="sidebar" id="sidebar">
+    <div class="menu-item green" onclick="openPage('batchclaim')">📦 Batch Claim</div>
+    <div class="menu-item orange" onclick="openPage('faceverify')">🧑 Face Verification Check</div>
+    <div class="menu-item yellow" onclick="openPage('tokencollect')">💰 Batch Token Collection</div>
+    <div class="menu-item amber" onclick="openPage('coincoll')">🪙 Batch Coin Collection</div>
+    <div class="menu-item">🔀 Batch Swap</div>
+    <div class="menu-item">⚡ Batch Call</div>
+    <div class="menu-item">📦 Multi Sender (CELO)</div>
+    <div class="menu-item teal" onclick="openPage('multigs')">💸 Multi G$ Sender</div>
+    <div class="menu-item">💼 Wallet Balance Checker</div>
+    <div class="menu-item blue">💱 Swap</div>
+    <div class="menu-item indigo">✖ Batch X Post</div>
+    <div class="menu-item">🎯 Daily Tasks</div>
+    <div class="menu-item pink">🔐 Anamul App</div>
+    <div class="menu-item blue">⏰ Recent Claims</div>
+    <div class="menu-item amber" onclick="openMasterWallet()">👑 Master Wallet</div>
+    <div class="menu-item red">❓ Help & Support</div>
+</div>
+
+<div class="app">
+
+    <!-- Batch Claim Page -->
+    <div id="batchclaim" class="page active">
+        <div class="card">
+            <h1>GoodDollar Batch Claim Tool</h1>
+            <div class="subtitle">Process multiple wallet claims on Celo & XDC networks</div>
+
+            <div class="notice">
+                ⚠️ <strong>Security Notice</strong><br>
+                All operations are performed client-side in your browser. Private keys never leave your device.
+            </div>
+
+            <label>Select Network:</label>
+            <select>
+                <option>✅ Celo Mainnet (Recommended)</option>
+                <option>XDC Mainnet</option>
+            </select>
+
+            <label>RPC URL:</label>
+            <input value="https://forno.celo.org">
+
+            <label>UBIScheme Contract Address:</label>
+            <input value="0x43d72Ff17701B2DA814620735C39C620Ce0c42D3">
+
+            <label>Batch Size (concurrent wallets, 1-100):</label>
+            <input value="100">
+            <div class="hint">Default: 100 (fastest speed, process all at once)</div>
+
+            <label>Private Keys (one per line):</label>
+            <textarea placeholder="0xYourPrivateKey1
+0xYourPrivateKey2
+0xYourPrivateKey3"></textarea>
+
+            <div class="btn-grid">
+                <button class="btn btn-orange">🔍 Validate & Clean</button>
+                <button class="btn btn-blue">📍 Show Addresses</button>
+            </div>
+
+            <button class="btn btn-gradient">🚀 Run Batch Claim</button>
+
+            <div class="contact">
+                <h3>📞 Contact Information</h3><br>
+                Phone: 01892564963<br>
+                Facebook: facebook.com/amarboumunni<br>
+                Telegram: @enamul358<br>
+                X: @anamul341321
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Face Verification Page -->
+    <div id="faceverify" class="page">
+        <div class="card">
+            <h1 style="font-size:32px">Face Verification Check</h1>
+            <div class="subtitle">Check if private keys are face verified (Whitelisted)</div>
+
+            <label>Enter Private Keys (One per line):</label>
+            <textarea placeholder="Enter private keys here...."></textarea>
+
+            <button class="btn btn-gradient">✅ Check Verification</button>
+        </div>
+    </div>
+
+</div>
+
+<div class="chat">💬</div>
+
+<div class="modal card" id="masterModal">
+    <h2>👑 Master Wallet</h2>
+    <br>
+    <div class="notice">
+        ⚠️ This master wallet is used as the destination for batch token collection. Never share this key with anyone. It's stored in your browser's local storage.
+    </div>
+
+    <label>💾 Save New Master Wallet Private Key:</label>
+    <input placeholder="0xYourMasterPrivateKey">
+    <div class="hint">This key will be used for batch token collection. Store it safely!</div>
+
+    <button class="btn btn-gradient">💾 Save Master Wallet</button>
+</div>
+
+<script>
+
+let provider;
+
+document.addEventListener('DOMContentLoaded', () => {
+    provider = new ethers.JsonRpcProvider("https://forno.celo.org");
+})
+
+function openMenu() {
+    document.getElementById('sidebar').classList.add('open')
+    document.getElementById('overlay').classList.add('active')
+}
+
+function closeAll() {
+    document.getElementById('sidebar').classList.remove('open')
+    document.getElementById('overlay').classList.remove('active')
+    document.getElementById('masterModal').classList.remove('active')
+}
+
+function openPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+    document.getElementById(id).classList.add('active')
+    closeAll()
+}
+
+function openMasterWallet() {
+    closeAll()
+    document.getElementById('masterModal').classList.add('active')
+    document.getElementById('overlay').classList.add('active')
+}
+
+</script>
+
+</body>
+</html>
